@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #000000;
+  color: #ffffff;
+  font-family: 'Manrope', sans-serif;
+  overflow-x: hidden;
+}
+
+/* --- VIBRANT GOLD (Thoda aur chamkila) --- */
+.text-gold {
+  background: linear-gradient(
+    to bottom, 
+    #ffebb3 0%,   /* Light Shine top */
+    #ffc107 45%,  /* Rich Gold middle */
+    #b8860b 100%  /* Deep Antique Gold bottom */
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 15px rgba(255, 193, 7, 0.2)); /* Subtle Glow */
+}
+
+/* --- FIXED SAND EFFECT (Readable Fade) --- */
+.text-sand {
+  background: linear-gradient(
+    90deg, 
+    #ffc107 0%,           /* Solid Gold Start */
+    #ffd54f 50%,          /* Lighter Gold Middle */
+    rgba(255, 193, 7, 0.3) 100% /* Fade to 30% only (Pura gayab nahi) */
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  display: inline-block;
+  /* Thoda sa skew taaki flow dikhe, but readable rahe */
+  transform: skewX(-8deg); 
+  /* Important: Shadow taaki black background pe shape dikhe */
+  filter: drop-shadow(0px 0px 0px rgba(255,255,255,0.1)); 
+}
+
+.font-display {
+  font-family: 'Playfair Display', serif;
+}
+
+/* --- ROUNDED GLASS CARDS --- */
+.glass-card {
+  background: linear-gradient(180deg, rgba(20,20,20,1) 0%, rgba(5,5,5,1) 100%);
+  border: 1px solid rgba(255, 215, 0, 0.15); /* Gold Tint Border */
+  transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+  border-color: #ffc107;
+  box-shadow: 0 10px 40px -10px rgba(255, 193, 7, 0.15);
+  transform: translateY(-5px);
+}
