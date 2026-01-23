@@ -126,24 +126,26 @@ function App() {
             <a href="#home" onClick={() => setIsMenuOpen(false)} className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-500 hover:text-cyan-400 transition-all">HOME</a>
             <a href="#products" onClick={() => setIsMenuOpen(false)} className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-500 hover:text-cyan-400 transition-all">COLLECTION</a>
             <a href="#contact" onClick={() => setIsMenuOpen(false)} className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-500 hover:text-cyan-400 transition-all">SUPPORT</a>
-            <button onClick={() => { setIsMenuOpen(false); setShowLoginModal(true); }} className="text-sm font-bold bg-white/10 px-6 py-3 rounded-full mt-8 flex items-center gap-2 mx-auto text-gray-400">
-              <Lock size={14}/> STAFF LOGIN
-            </button>
           </div>
         </div>
       )}
 
-      {/* --- PRODUCT MODAL --- */}
+      {/* --- PRODUCT MODAL (Simple Version) --- */}
       {selectedProduct && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300 overflow-y-auto">
           <div className="glass-panel w-full max-w-5xl rounded-[2.5rem] overflow-hidden relative flex flex-col md:flex-row shadow-2xl border border-white/10 my-auto">
             <button onClick={() => window.history.back()} className="absolute top-6 right-6 z-20 bg-black/40 text-white p-3 rounded-full hover:bg-white hover:text-black transition backdrop-blur-md"><X size={24} /></button>
 
+            {/* Left: Image Gallery Section */}
             <div className="w-full md:w-1/2 bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-6 relative">
+               
+               {/* Main Image */}
                <div className="relative w-full h-[300px] md:h-[400px] flex items-center justify-center mb-6">
                   <div className="absolute w-[200px] h-[200px] bg-cyan-500/20 blur-[80px] rounded-full"></div>
                   <img src={activeImage} className="max-w-full max-h-full object-contain drop-shadow-[0_35px_60px_rgba(0,0,0,0.6)] animate-in fade-in zoom-in duration-300 z-10" alt="" />
                </div>
+
+               {/* Thumbnails */}
                <div className="flex gap-3 overflow-x-auto w-full px-4 justify-center py-2 no-scrollbar z-10">
                   <img src={selectedProduct.image} onClick={() => setActiveImage(selectedProduct.image)} className={`w-16 h-16 rounded-xl object-cover cursor-pointer border-2 transition-all ${activeImage === selectedProduct.image ? 'border-cyan-400 scale-110 opacity-100 shadow-[0_0_10px_rgba(34,211,238,0.5)]' : 'border-white/10 opacity-50 hover:opacity-100'}`} />
                   {selectedProduct.gallery && selectedProduct.gallery.map((img, idx) => (
@@ -152,6 +154,7 @@ function App() {
                </div>
             </div>
             
+            {/* Right: Details */}
             <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center bg-white/5 backdrop-blur-lg">
                 <div className="inline-block px-4 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-bold tracking-[0.2em] uppercase mb-4 w-fit">{selectedProduct.category || "Premium"}</div>
                 <h2 className="text-3xl md:text-5xl font-black mb-4 leading-tight tracking-tight text-white">{selectedProduct.name}</h2>
@@ -183,21 +186,18 @@ function App() {
         </div>
       </nav>
 
-      {/* --- HERO SECTION (OPTIMIZED SMOOTH ANIMATION) --- */}
+      {/* --- HERO SECTION --- */}
       <div id="home" className="pt-40 pb-20 px-4 text-center relative z-10 overflow-hidden min-h-[80vh] flex flex-col justify-center">
         <div className="animate-float">
           <span className="inline-block py-2 px-6 rounded-full bg-white/5 border border-white/10 text-cyan-400 text-[10px] font-bold tracking-[0.3em] mb-8 backdrop-blur-sm hover:scale-110 transition-all cursor-default">
             NEW COLLECTION 2026
           </span>
-          
-          {/* 🛠️ FIX: Removed 'tracking-wide' transition. Used Scale + Translate + DropShadow for butter smooth performance */}
           <h1 className="text-5xl md:text-8xl font-black tracking-tighter mb-6 leading-[0.95] text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-600 drop-shadow-2xl cursor-default transition-transform duration-700 ease-out hover:scale-110 hover:-translate-y-2 group">
             STEP INTO <br /> 
             <span className="text-cyan-500 transition-all duration-500 group-hover:drop-shadow-[0_0_35px_rgba(34,211,238,0.8)]">
               FUTURE.
             </span>
           </h1>
-          
           <p className="text-gray-400 max-w-xl mx-auto text-lg mb-12 font-light hover:text-white transition-colors duration-300">
             Premium footwear designed for those who lead. <br/> Don't just walk, <span className="text-white font-medium">Float.</span>
           </p>
@@ -270,7 +270,9 @@ function App() {
              <a href={`tel:+${CLIENT_CONFIG.phone}`} className="p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 hover:border-blue-500/50 hover:shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-all"><Phone size={24} className="text-gray-400 group-hover:text-blue-500" /></a>
              <a href={CLIENT_CONFIG.locationLink} target="_blank" className="p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 hover:border-red-500/50 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all"><MapPin size={24} className="text-gray-400 group-hover:text-red-500" /></a>
            </div>
+           
            <button onClick={() => setShowLoginModal(true)} className="flex items-center gap-2 text-[10px] font-bold bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white py-2 px-4 rounded-full transition mb-8 border border-white/5"><Lock size={10} /> STAFF LOGIN</button>
+           
            <p className="text-gray-700 text-xs">© 2026 Brothers Shoes. Crafted with <span className="text-red-500">❤</span> for Premium Quality.</p>
         </div>
       </div>
