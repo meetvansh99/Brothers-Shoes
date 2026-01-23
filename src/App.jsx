@@ -1,29 +1,52 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, ArrowUpRight, Phone, Instagram, MapPin, MessageCircle, Menu, X, Lock, Eye, Check, HelpCircle } from 'lucide-react';
+import { ShoppingBag, ArrowRight, Phone, Instagram, MessageCircle, Menu, X, Lock, MapPin, Images } from 'lucide-react';
 import { db, auth } from './firebase'; 
 import { collection, getDocs } from 'firebase/firestore'; 
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import Admin from './Admin';
 
+const CLIENT_CONFIG = {
+  storeName: "BROTHERS SHOES",
+  whatsapp: "916352246544", 
+  instagram: "https://www.instagram.com/syntax_star",
+  phone: "6352246544",
+  locationLink: "https://maps.google.com/?q=Surat,Gujarat",
+  currency: "₹"
+};
+
 function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Data States
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [category, setCategory] = useState('All');
+  
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [activeImage, setActiveImage] = useState('');
 
-  // --- CONTACTS ---
-  const WHATSAPP_NUMBER = "916352246544"; 
-  const INSTAGRAM_LINK = "https://www.instagram.com/syntax_star?igsh=MW1tcnZtd3Rod2E1aA==";
+  // --- MODAL & BACK BUTTON LOGIC ---
+  useEffect(() => {
+    if (selectedProduct) {
+      setActiveImage(selectedProduct.image); 
+      window.history.pushState({ modal: true }, "", window.location.href);
+    }
+    const handleBackButton = (event) => {
+      if (selectedProduct) {
+        event.preventDefault();
+        setSelectedProduct(null);
+      }
+    };
+    window.addEventListener('popstate', handleBackButton);
+    return () => window.removeEventListener('popstate', handleBackButton);
+  }, [selectedProduct]);
 
+  // --- DATA FETCHING ---
   useEffect(() => {
     const fetchProducts = async () => {
       const querySnapshot = await getDocs(collection(db, "products"));
@@ -35,199 +58,207 @@ function App() {
   }, [isAdminMode]);
 
   useEffect(() => {
-    if (category === 'All') {
-      setFilteredProducts(products);
-    } else {
-      setFilteredProducts(products.filter(p => p.category === category));
-    }
+    if (category === 'All') setFilteredProducts(products);
+    else setFilteredProducts(products.filter(p => p.category === category));
   }, [category, products]);
 
   const handleLogin = async () => {
-    setError(''); setLoading(true);
+    setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
       setIsAdminMode(true); setShowLoginModal(false);
-    } catch (err) { setError("Invalid Credentials"); }
+    } catch (err) { alert("Invalid Credentials"); }
     setLoading(false);
   };
 
-  // --- 🛒 BUY MESSAGE (With Photo Link) ---
   const handleBuy = (product) => {
-    // Message ko sundar banaya hai taaki owner ko sab saaf dikhe
-    const message = `👋 Hi, I want to order this:\n\n👟 *Name:* ${product.name}\n💰 *Price:* ₹${product.price}\n🔗 *Photo:* ${product.image}\n\nPlease confirm availability.`;
-    
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank');
-  };
-
-  // --- ❓ ENQUIRY MESSAGE (With Photo Link) ---
-  const handleEnquiry = (product) => {
-    const message = `👋 Hi, I need more details about this:\n\n👟 *Name:* ${product.name}\n🔗 *Photo:* ${product.image}\n\nPlease send more photos or video.`;
-    
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank');
+    // Message me ab Active Image jayegi
+    const message = `👋 Hi, I want to buy:\n\n👟 *${product.name}*\n💰 *Price:* ₹${product.price}\n🔗 ${activeImage}`;
+    window.open(`https://wa.me/${CLIENT_CONFIG.whatsapp}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   if (isAdminMode) return <Admin onBack={() => setIsAdminMode(false)} />;
 
   return (
-    <div className="min-h-screen bg-black pb-10 overflow-x-hidden relative font-sans">
+    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-cyan-500 selection:text-black overflow-x-hidden relative">
       
-      {/* --- VIEW DETAILS MODAL --- */}
+      {/* Background Glows (Original Blue Vibe) */}
+      <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+          <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[120px] opacity-40 animate-pulse"></div>
+          <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-cyan-500/10 rounded-full blur-[150px] opacity-30"></div>
+      </div>
+
+      {/* --- PRODUCT MODAL --- */}
       {selectedProduct && (
-        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/90 backdrop-blur-sm p-0 md:p-4 animate-in fade-in zoom-in duration-300">
-          <div className="bg-[#111] w-full md:max-w-2xl rounded-t-[2rem] md:rounded-3xl border border-white/10 overflow-hidden relative shadow-2xl shadow-[#ffc107]/10">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300 overflow-y-auto">
+          <div className="glass-panel w-full max-w-5xl rounded-[2.5rem] overflow-hidden relative flex flex-col md:flex-row shadow-2xl border border-white/10 my-auto">
             
-            <button onClick={() => setSelectedProduct(null)} className="absolute top-4 right-4 bg-black/50 text-white p-2 rounded-full z-10 hover:bg-white hover:text-black transition">
-              <X size={20} />
+            <button onClick={() => window.history.back()} className="absolute top-6 right-6 z-20 bg-black/40 text-white p-3 rounded-full hover:bg-white hover:text-black transition backdrop-blur-md">
+              <X size={24} />
             </button>
 
-            <div className="grid grid-cols-1 md:grid-cols-2">
-              <div className="h-64 md:h-full bg-gray-900">
-                <img src={selectedProduct.image} className="w-full h-full object-cover" alt="" />
-              </div>
-              
-              <div className="p-8 flex flex-col justify-between h-full">
-                <div>
-                  <span className="text-[#ffc107] text-xs font-bold tracking-widest uppercase mb-2 block">{selectedProduct.category || "Premium"}</span>
-                  <h2 className="text-3xl text-white font-display mb-2">{selectedProduct.name}</h2>
-                  <p className="text-2xl text-white font-bold mb-6">₹{selectedProduct.price.toLocaleString()}</p>
-                  
-                  <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                    {selectedProduct.description || "Experience the finest quality and comfort. Designed for those who walk their own path."}
-                  </p>
-                  
-                  <div className="space-y-2 mb-8">
-                    <div className="flex items-center gap-2 text-gray-500 text-xs">
-                      <Check size={14} className="text-[#ffc107]" /> 100% Original Product
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-500 text-xs">
-                      <Check size={14} className="text-[#ffc107]" /> Pay on Delivery Available
-                    </div>
-                  </div>
-                </div>
+            {/* Left: Image Gallery */}
+            <div className="w-full md:w-1/2 bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-6 relative">
+               
+               {/* Main Image */}
+               <div className="relative w-full h-[300px] md:h-[400px] flex items-center justify-center mb-6">
+                  {/* Blue Glow behind shoes */}
+                  <div className="absolute w-[200px] h-[200px] bg-cyan-500/20 blur-[80px] rounded-full"></div>
+                  <img src={activeImage} className="max-w-full max-h-full object-contain drop-shadow-[0_35px_60px_rgba(0,0,0,0.6)] animate-in fade-in zoom-in duration-300 z-10" alt="" />
+               </div>
 
-                <div className="flex flex-col gap-3">
-                  <button onClick={() => handleBuy(selectedProduct)} className="w-full bg-[#ffc107] text-black font-bold py-3 rounded-xl uppercase tracking-widest hover:bg-[#ffdb73] shadow-[0_0_20px_rgba(255,193,7,0.3)] flex justify-center items-center gap-2">
-                    Buy on WhatsApp <ArrowUpRight size={18} />
-                  </button>
-                  
-                  <button onClick={() => handleEnquiry(selectedProduct)} className="w-full bg-[#222] text-white font-bold py-3 rounded-xl uppercase tracking-widest hover:bg-[#333] border border-white/10 flex justify-center items-center gap-2 text-xs">
-                    <HelpCircle size={16} className="text-[#ffc107]" /> Ask for More Details
-                  </button>
+               {/* Thumbnails */}
+               <div className="flex gap-3 overflow-x-auto w-full px-4 justify-center py-2 no-scrollbar z-10">
+                  <img 
+                    src={selectedProduct.image} 
+                    onClick={() => setActiveImage(selectedProduct.image)}
+                    className={`w-16 h-16 rounded-xl object-cover cursor-pointer border-2 transition-all ${activeImage === selectedProduct.image ? 'border-cyan-400 scale-110 opacity-100 shadow-[0_0_10px_rgba(34,211,238,0.5)]' : 'border-white/10 opacity-50 hover:opacity-100'}`} 
+                  />
+                  {selectedProduct.gallery && selectedProduct.gallery.map((img, idx) => (
+                    <img 
+                      key={idx} 
+                      src={img} 
+                      onClick={() => setActiveImage(img)}
+                      className={`w-16 h-16 rounded-xl object-cover cursor-pointer border-2 transition-all ${activeImage === img ? 'border-cyan-400 scale-110 opacity-100 shadow-[0_0_10px_rgba(34,211,238,0.5)]' : 'border-white/10 opacity-50 hover:opacity-100'}`} 
+                    />
+                  ))}
+               </div>
+            </div>
+            
+            {/* Right: Details */}
+            <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center bg-white/5 backdrop-blur-lg">
+                <div className="inline-block px-4 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-bold tracking-[0.2em] uppercase mb-4 w-fit">
+                  {selectedProduct.category || "Premium"}
                 </div>
+                
+                <h2 className="text-3xl md:text-5xl font-black mb-4 leading-tight tracking-tight text-white">{selectedProduct.name}</h2>
+                <p className="text-3xl font-bold text-cyan-400 mb-8">₹{selectedProduct.price.toLocaleString()}</p>
+                
+                <p className="text-gray-400 leading-relaxed mb-10 font-light border-l border-white/10 pl-6">
+                  {selectedProduct.description || "Experience gravity-defying comfort with our signature sole technology."}
+                </p>
 
-              </div>
+                {/* Blue Gradient Button */}
+                <button 
+                  disabled={selectedProduct.tag === 'Sold Out'}
+                  onClick={() => handleBuy(selectedProduct)} 
+                  className={`w-full py-5 rounded-2xl font-bold text-lg tracking-widest flex items-center justify-center gap-3 transition-all duration-300 shadow-lg ${selectedProduct.tag === 'Sold Out' ? 'bg-gray-800 text-gray-500 cursor-not-allowed' : 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-cyan-500/20 hover:shadow-cyan-500/40 hover:scale-[1.02]'}`}
+                >
+                  {selectedProduct.tag === 'Sold Out' ? "OUT OF STOCK" : <>BUY NOW <MessageCircle className="fill-current" /></>}
+                </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* NAVBAR */}
-      <nav className="fixed w-full z-50 top-0 bg-black/95 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex justify-between items-center">
+      {/* --- NAVBAR --- */}
+      <nav className="fixed w-full z-50 top-4 px-4">
+        <div className="max-w-7xl mx-auto h-16 glass-nav rounded-full flex justify-between items-center px-6 border border-white/10 shadow-lg bg-black/40 backdrop-blur-md">
             <div className="flex items-center gap-2">
-                <ShoppingBag className="text-[#ffc107]" size={20} />
-                <span className="font-display text-base sm:text-xl tracking-wider text-white whitespace-nowrap">
-                BROTHERS <span className="text-gold">SHOES</span>
-                </span>
+                <div className="w-8 h-8 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-lg flex items-center justify-center font-bold italic text-white shadow-lg shadow-cyan-500/20">B</div>
+                <span className="font-bold text-lg tracking-wide text-white">BROTHERS SHOES</span>
             </div>
-            <div className="hidden md:flex gap-8 text-sm font-bold text-gray-400 uppercase tracking-widest items-center">
-                <a href="#home" className="hover:text-[#ffc107]">Home</a>
-                <a href="#products" className="hover:text-[#ffc107]">Products</a>
-                <a href="#contact" className="hover:text-[#ffc107]">Contact</a>
+            <div className="hidden md:flex gap-8 text-xs font-bold uppercase tracking-widest text-gray-400">
+                <a href="#home" className="hover:text-cyan-400 transition-colors">Home</a>
+                <a href="#products" className="hover:text-cyan-400 transition-colors">Collection</a>
+                <a href="#contact" className="hover:text-cyan-400 transition-colors">Support</a>
             </div>
-            <button className="md:hidden text-white" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-                {isMenuOpen ? <X /> : <Menu />}
-            </button>
+            <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden text-white"><Menu /></button>
         </div>
-        {isMenuOpen && (
-          <div className="md:hidden bg-[#0a0a0a] border-b border-white/10 py-6 px-4 flex flex-col gap-6 text-center">
-            <a href="#home" onClick={() => setIsMenuOpen(false)} className="text-white text-sm font-bold uppercase">Home</a>
-            <a href="#products" onClick={() => setIsMenuOpen(false)} className="text-white text-sm font-bold uppercase">Products</a>
-            <a href="#contact" onClick={() => setIsMenuOpen(false)} className="text-white text-sm font-bold uppercase">Contact</a>
-          </div>
-        )}
       </nav>
 
-      {/* HERO */}
-      <div id="home" className="pt-36 pb-20 px-4 text-center">
-        <h1 className="font-display leading-none mb-8">
-            <span className="block text-white text-4xl sm:text-6xl md:text-8xl font-black tracking-tight mb-2">BROTHERS</span>
-            <span className="text-sand text-5xl sm:text-7xl md:text-9xl font-black tracking-tighter block">SHOES</span>
+      {/* --- HERO --- */}
+      <div id="home" className="pt-40 pb-20 px-4 text-center relative z-10">
+        <span className="inline-block py-2 px-6 rounded-full bg-white/5 border border-white/10 text-cyan-400 text-[10px] font-bold tracking-[0.3em] mb-8 backdrop-blur-sm animate-fade-in-up">
+          NEW COLLECTION 2026
+        </span>
+        <h1 className="text-5xl md:text-8xl font-black tracking-tighter mb-6 leading-[0.95] text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-600 drop-shadow-2xl">
+          STEP INTO <br /> <span className="text-cyan-500">FUTURE.</span>
         </h1>
-        <p className="text-gray-400 text-sm md:text-lg max-w-lg mx-auto mb-10 font-light tracking-wide">
-            Step into the legacy. <span className="text-gold font-medium">Luxury Defined.</span>
+        <p className="text-gray-400 max-w-xl mx-auto text-lg mb-12 font-light">
+          Premium footwear designed for those who lead. <br/> Don't just walk, <span className="text-white font-medium">Float.</span>
         </p>
       </div>
 
-      {/* FILTERS */}
-      <div className="max-w-7xl mx-auto px-4 mb-8">
-        <div className="flex justify-center gap-3 flex-wrap">
-          {['All', 'Running', 'Sneakers', 'Formal'].map((cat) => (
-            <button key={cat} onClick={() => setCategory(cat)} className={`px-6 py-2 rounded-full text-xs font-bold uppercase tracking-widest border transition-all ${category === cat ? 'bg-[#ffc107] text-black border-[#ffc107]' : 'bg-transparent text-gray-500 border-white/10 hover:border-[#ffc107] hover:text-[#ffc107]'}`}>
-              {cat}
-            </button>
-          ))}
-        </div>
+      {/* --- FILTERS --- */}
+      <div className="flex justify-center gap-3 mb-16 flex-wrap px-4">
+        {['All', 'Running', 'Sneakers', 'Formal'].map((cat) => (
+          <button key={cat} onClick={() => setCategory(cat)} 
+            className={`px-8 py-3 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-300 border backdrop-blur-md ${category === cat ? 'bg-cyan-600 text-white border-cyan-500 shadow-[0_0_20px_rgba(8,145,178,0.4)]' : 'bg-white/5 text-gray-400 border-white/5 hover:border-white/20 hover:text-white'}`}>
+            {cat}
+          </button>
+        ))}
       </div>
 
-      {/* PRODUCT GRID */}
-      <div id="products" className="max-w-7xl mx-auto px-4 pb-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      {/* --- GRID --- */}
+      <div id="products" className="max-w-7xl mx-auto px-4 pb-24">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProducts.map((product) => (
-            <div key={product.id} className="glass-card rounded-[2.5rem] p-3 group relative overflow-hidden">
-              <div className="h-72 relative overflow-hidden rounded-[2rem] bg-[#111]">
-                <img src={product.image} alt={product.name} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-700" />
-                <div className="absolute top-4 right-4"><span className="bg-black/90 text-[#ffc107] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest border border-[#ffc107]/30">{product.tag || "New"}</span></div>
+            <div key={product.id} onClick={() => setSelectedProduct(product)} className="group relative bg-white/5 hover:bg-white/10 border border-white/5 hover:border-cyan-500/30 rounded-3xl p-4 cursor-pointer transition-all duration-500 backdrop-blur-sm hover:-translate-y-2">
+              <div className="h-64 rounded-2xl bg-black/20 relative overflow-hidden flex items-center justify-center mb-5 group-hover:shadow-[inset_0_0_40px_rgba(0,0,0,0.5)] transition-all">
+                 
+                 {/* 🛠️ FIX: Tag is now Cyan with Black Text (High Visibility) */}
+                 {product.tag && (
+                    <span className={`absolute top-3 left-3 z-20 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-lg ${product.tag === 'Sold Out' ? 'bg-gray-700 text-gray-300' : 'bg-cyan-400 text-black shadow-cyan-400/20'}`}>
+                      {product.tag}
+                    </span>
+                 )}
+                 
+                 {/* Gallery Icon */}
+                 {product.gallery && product.gallery.length > 0 && <span className="absolute bottom-3 right-3 z-20 bg-black/50 text-white p-1 rounded-full backdrop-blur-md border border-white/10"><Images size={12}/></span>}
+
+                 <img src={product.image} className="w-[85%] drop-shadow-2xl group-hover:scale-110 group-hover:-rotate-[15deg] transition-all duration-500 ease-out z-10" alt="" />
+                 {/* Glow changes to Cyan on hover */}
+                 <div className="absolute w-full h-full bg-cyan-500/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               </div>
-              <div className="p-4 text-center">
-                <h3 className="text-lg text-white font-bold mb-1 font-display truncate">{product.name}</h3>
-                <p className="text-gold text-xl font-bold mb-4">₹{product.price.toLocaleString()}</p>
-                
-                <div className="flex gap-2">
-                  <button onClick={() => setSelectedProduct(product)} className="flex-1 bg-[#111] border border-white/20 text-white py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors flex justify-center items-center gap-2">
-                    <Eye size={14} /> View
-                  </button>
-                  <button onClick={() => handleBuy(product)} className="flex-1 bg-white text-black py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-[#ffc107] hover:text-black transition-colors flex justify-center items-center gap-2">
-                     Buy <ArrowUpRight size={14} />
-                  </button>
+              
+              <div className="px-2">
+                <div className="flex justify-between items-end">
+                  <div>
+                    <p className="text-gray-500 text-xs uppercase tracking-wider font-bold mb-1">{product.category}</p>
+                    <h3 className="text-xl font-bold text-white group-hover:text-cyan-400 transition-colors">{product.name}</h3>
+                  </div>
+                  <div className="text-right"><p className="text-xl font-bold text-white">₹{product.price}</p></div>
+                </div>
+                <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between text-xs font-bold text-gray-500 group-hover:text-white transition-colors">
+                  <span>VIEW DETAILS</span>
+                  <div className="bg-white/10 p-2 rounded-full group-hover:bg-cyan-500 group-hover:text-white transition-all"><ArrowRight size={14} /></div>
                 </div>
               </div>
             </div>
           ))}
         </div>
-        {filteredProducts.length === 0 && <p className="text-center text-gray-600 mt-10">No products found.</p>}
       </div>
 
-      {/* CONTACT FOOTER */}
-      <div id="contact" className="max-w-4xl mx-auto px-4 py-16 text-center border-t border-white/5 mt-10">
-        <h3 className="text-xl font-display text-white mb-10 tracking-widest uppercase">Client Support</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" className="contact-box"><MessageCircle size={28} className="text-green-500 mb-2" /><span className="text-xs uppercase font-bold text-gray-400">WhatsApp</span></a>
-             <a href={INSTAGRAM_LINK} target="_blank" className="contact-box"><Instagram size={28} className="text-pink-500 mb-2" /><span className="text-xs uppercase font-bold text-gray-400">Instagram</span></a>
-             <a href={`tel:+${WHATSAPP_NUMBER}`} className="contact-box"><Phone size={28} className="text-blue-500 mb-2" /><span className="text-xs uppercase font-bold text-gray-400">Call</span></a>
-             <a href="#" className="contact-box"><MapPin size={28} className="text-red-500 mb-2" /><span className="text-xs uppercase font-bold text-gray-400">Location</span></a>
-        </div>
-        <div className="mt-12 flex flex-col items-center gap-4">
-          <p className="text-gray-600 text-[10px] uppercase tracking-widest">© 2026 Brothers Shoes.</p>
-          <button onClick={() => setShowLoginModal(true)} className="text-gray-800 hover:text-[#ffc107] text-[10px] uppercase font-bold tracking-widest flex items-center gap-1 transition-colors"><Lock size={10} /> Staff Login</button>
+      {/* --- FOOTER --- */}
+      <div id="contact" className="border-t border-white/5 bg-black/40 backdrop-blur-lg pt-20 pb-10">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col items-center text-center">
+           <h3 className="font-black text-3xl mb-8 tracking-tight">BROTHERS SHOES</h3>
+           <div className="flex flex-wrap justify-center gap-6 mb-12">
+             <a href={CLIENT_CONFIG.instagram} target="_blank" className="p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 hover:border-pink-500/50 hover:shadow-[0_0_15px_rgba(236,72,153,0.3)] transition-all"><Instagram size={24} className="text-gray-400 group-hover:text-pink-500" /></a>
+             <a href={`https://wa.me/${CLIENT_CONFIG.whatsapp}`} target="_blank" className="p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 hover:border-green-500/50 hover:shadow-[0_0_15px_rgba(34,197,94,0.3)] transition-all"><MessageCircle size={24} className="text-gray-400 group-hover:text-green-500" /></a>
+             <a href={`tel:+${CLIENT_CONFIG.phone}`} className="p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 hover:border-blue-500/50 hover:shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-all"><Phone size={24} className="text-gray-400 group-hover:text-blue-500" /></a>
+             <a href={CLIENT_CONFIG.locationLink} target="_blank" className="p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 hover:border-red-500/50 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all"><MapPin size={24} className="text-gray-400 group-hover:text-red-500" /></a>
+           </div>
+           <button onClick={() => setShowLoginModal(true)} className="flex items-center gap-2 text-[10px] font-bold bg-white/5 hover:bg-white/10 text-gray-500 hover:text-white py-2 px-4 rounded-full transition mb-8 border border-white/5"><Lock size={10} /> STAFF LOGIN</button>
+           <p className="text-gray-700 text-xs">© 2026 Brothers Shoes. Crafted with <span className="text-red-500">❤</span> for Premium Quality.</p>
         </div>
       </div>
 
       {/* LOGIN MODAL */}
       {showLoginModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
-          <div className="bg-[#111] border border-[#ffc107] p-8 rounded-2xl w-full max-w-sm text-center">
-             <div className="w-16 h-16 bg-[#ffc107]/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-[#ffc107]"><Lock className="text-[#ffc107]" size={30} /></div>
-             <h2 className="text-white text-xl font-display mb-6">Staff Access</h2>
-             {error && <p className="text-red-500 text-xs mb-4">{error}</p>}
-             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="w-full bg-black border border-gray-800 text-white p-3 rounded-xl mb-3 outline-none focus:border-[#ffc107]" />
-             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full bg-black border border-gray-800 text-white p-3 rounded-xl mb-6 outline-none focus:border-[#ffc107]" />
-             <button onClick={handleLogin} disabled={loading} className="w-full bg-[#ffc107] text-black font-bold py-3 rounded-xl hover:bg-[#ffdb73]">{loading ? "Verifying..." : "LOGIN"}</button>
-             <button onClick={() => setShowLoginModal(false)} className="w-full text-gray-500 text-xs mt-4">Cancel</button>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#111]/90 p-8 rounded-3xl w-full max-w-sm border border-white/10 shadow-2xl">
+             <h2 className="text-xl font-bold mb-6 text-center text-white">Staff Access</h2>
+             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="w-full bg-black/50 border border-white/10 text-white p-4 rounded-xl mb-3 outline-none focus:border-cyan-500 transition" />
+             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full bg-black/50 border border-white/10 text-white p-4 rounded-xl mb-6 outline-none focus:border-cyan-500 transition" />
+             <button onClick={handleLogin} disabled={loading} className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold py-4 rounded-xl hover:shadow-[0_0_20px_rgba(8,145,178,0.4)] transition-all">{loading ? "..." : "Unlock Dashboard"}</button>
+             <button onClick={() => setShowLoginModal(false)} className="w-full text-gray-500 text-xs mt-4 hover:text-white">Close</button>
           </div>
         </div>
       )}
-      <style>{`.contact-box { background: #0a0a0a; border: 1px solid rgba(255,255,255,0.1); padding: 20px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; transition: 0.2s; } .contact-box:hover { border-color: #ffc107; transform: translateY(-3px); }`}</style>
+      
+      <style>{`.glass-nav { background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(12px); } .glass-panel { background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(20px); } .no-scrollbar::-webkit-scrollbar { display: none; }`}</style>
     </div>
   );
 }

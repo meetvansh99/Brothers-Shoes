@@ -1,23 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { db } from './firebase'; 
 import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore'; 
-import { ArrowLeft, Trash2, Upload, Loader, Save, Edit2, XCircle } from 'lucide-react';
+import { ArrowLeft, Trash2, Upload, Loader, Save, Edit2, X, Plus, Package, ChevronDown, Images } from 'lucide-react';
 
 function Admin({ onBack }) {
-  const [product, setProduct] = useState({
-    name: '',
-    price: '',
-    tag: '',
-    category: 'All',
-    description: ''
-  });
+  // gallery array add kiya hai state mein
+  const [product, setProduct] = useState({ name: '', price: '', tag: '', category: 'All', description: '', image: '', gallery: [] });
   const [imageFile, setImageFile] = useState(null);
+  const [extraFiles, setExtraFiles] = useState([]); // Extra photos ke liye
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [productList, setProductList] = useState([]);
-  
-  // --- NEW: EDIT STATE ---
-  const [editingId, setEditingId] = useState(null); // Agar null hai toh 'Add' mode, warna 'Edit' mode
+  const [editingId, setEditingId] = useState(null);
 
   const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
 
@@ -26,202 +20,267 @@ function Admin({ onBack }) {
     setProductList(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
   };
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
+  useEffect(() => { fetchProducts(); }, []);
 
-  const handleChange = (e) => {
-    setProduct({ ...product, [e.target.name]: e.target.value });
+  const handleChange = (e) => { setProduct({ ...product, [e.target.name]: e.target.value }); };
+  const handleImageChange = (e) => { if (e.target.files[0]) setImageFile(e.target.files[0]); };
+  
+  // Multiple files handle karne ke liye
+  const handleExtraImagesChange = (e) => { 
+    if (e.target.files) setExtraFiles(Array.from(e.target.files)); 
   };
 
-  const handleImageChange = (e) => {
-    if (e.target.files[0]) setImageFile(e.target.files[0]);
-  };
-
-  // --- EDIT BUTTON CLICKED ---
   const handleEditClick = (item) => {
-    setEditingId(item.id); // ID save kar li
-    setProduct({
-      name: item.name,
-      price: item.price,
-      tag: item.tag || '',
-      category: item.category || 'All',
-      description: item.description || ''
+    setEditingId(item.id);
+    setProduct({ 
+      name: item.name, 
+      price: item.price, 
+      tag: item.tag || '', 
+      category: item.category || 'All', 
+      description: item.description || '',
+      image: item.image || '',
+      gallery: item.gallery || [] // Gallery load karo
     });
-    // Image file empty rakhenge, agar user nayi select karega tabhi change hogi
-    setImageFile(null); 
-    // Scroll to top
+    setImageFile(null);
+    setExtraFiles([]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // --- CANCEL EDIT ---
   const handleCancelEdit = () => {
     setEditingId(null);
-    setProduct({ name: '', price: '', tag: '', category: 'All', description: '' });
+    setProduct({ name: '', price: '', tag: '', category: 'All', description: '', image: '', gallery: [] });
     setImageFile(null);
+    setExtraFiles([]);
   };
 
   const handleUploadToImgBB = async (file) => {
     const formData = new FormData();
     formData.append("image", file);
-    const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-      method: "POST",
-      body: formData,
-    });
+    const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: formData });
     const data = await response.json();
     if (data.success) return data.data.url;
-    throw new Error("ImgBB Upload Failed: " + (data.error ? data.error.message : "Unknown Error"));
+    throw new Error("ImgBB Upload Failed");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!IMGBB_API_KEY) { alert("API Key Missing!"); return; }
-
     setLoading(true);
 
     try {
-      let imageUrl = product.image; // Purani image (agar edit mode hai)
+      let mainImageUrl = product.image;
+      let galleryUrls = product.gallery || [];
 
-      // 1. Agar nayi file select ki hai, toh upload karo
+      // 1. Upload Main Photo
       if (imageFile) {
-        setStatus('Uploading New Image...');
-        imageUrl = await handleUploadToImgBB(imageFile);
+        setStatus('Uploading Main Photo...');
+        mainImageUrl = await handleUploadToImgBB(imageFile);
       } else if (!editingId && !imageFile) {
-        // Agar naya product hai aur photo nahi hai
-        alert("Photo toh select kar bhai! 📸");
-        setLoading(false);
-        return;
+        alert("Main photo zaroori hai!"); setLoading(false); return;
       }
 
-      setStatus(editingId ? 'Updating Product...' : 'Saving New Product...');
+      // 2. Upload Extra Photos (Loop)
+      if (extraFiles.length > 0) {
+        setStatus(`Uploading ${extraFiles.length} Extra Photos...`);
+        // Promise.all use karke sab ek saath upload karenge
+        const newGalleryUrls = await Promise.all(extraFiles.map(file => handleUploadToImgBB(file)));
+        galleryUrls = [...galleryUrls, ...newGalleryUrls]; // Purani gallery me nayi add karo
+      }
 
+      setStatus('Saving to Database...');
+      
       const productData = {
         name: product.name,
         price: Number(product.price),
         tag: product.tag,
         category: product.category,
         description: product.description,
-        image: imageUrl || product.image // Agar nayi image nahi hai toh purani rehne do
+        image: mainImageUrl,
+        gallery: galleryUrls // Gallery save karo
       };
 
       if (editingId) {
-        // --- UPDATE LOGIC ---
         await updateDoc(doc(db, "products", editingId), productData);
-        alert("Product Updated Successfully! ✨");
-        setEditingId(null); // Edit mode off
+        alert("Updated Successfully! ✨");
+        setEditingId(null);
       } else {
-        // --- ADD LOGIC ---
         await addDoc(collection(db, "products"), productData);
-        alert("Product Added Successfully! 🔥");
+        alert("Added Successfully! 🔥");
       }
-
-      // Reset
-      setProduct({ name: '', price: '', tag: '', category: 'All', description: '' });
+      
+      setProduct({ name: '', price: '', tag: '', category: 'All', description: '', image: '', gallery: [] });
       setImageFile(null);
+      setExtraFiles([]);
       setStatus('');
       fetchProducts();
     } catch (error) {
-      console.error("Error:", error);
+      console.error(error);
       alert("Error: " + error.message);
     }
     setLoading(false);
   };
 
   const handleDelete = async (id) => {
-    if (confirm("Sach mein uda du ye joota? 🗑️")) {
+    if (confirm("Delete this product?")) {
       await deleteDoc(doc(db, "products", id));
       fetchProducts();
     }
   };
 
+  // Gallery me se photo hatane ka function
+  const removeGalleryImage = (indexToRemove) => {
+    const newGallery = product.gallery.filter((_, index) => index !== indexToRemove);
+    setProduct({ ...product, gallery: newGallery });
+  };
+
   return (
-    <div className="min-h-screen bg-black text-white p-6 font-sans">
-      <div className="max-w-xl mx-auto">
+    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-cyan-500 selection:text-black relative overflow-x-hidden p-4 md:p-8">
+      
+      {/* Background Glows */}
+      <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+          <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[120px] opacity-40 animate-pulse"></div>
+          <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-cyan-500/10 rounded-full blur-[150px] opacity-30"></div>
+      </div>
+
+      <div className="max-w-4xl mx-auto">
         
-        <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-[#ffc107] mb-8 transition">
-          <ArrowLeft size={20} /> Back to Shop
-        </button>
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <button onClick={onBack} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 px-4 py-2 rounded-full backdrop-blur-md border border-white/5 transition-all group">
+            <ArrowLeft size={18} className="text-gray-400 group-hover:text-cyan-400" />
+            <span className="text-sm font-bold text-gray-400 group-hover:text-white">Back to Shop</span>
+          </button>
+          <div className="text-right">
+            <h1 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-500">DASHBOARD</h1>
+          </div>
+        </div>
 
-        <h1 className="text-3xl font-display text-[#ffc107] mb-6">Manage Store</h1>
-
-        <form onSubmit={handleSubmit} className={`flex flex-col gap-5 bg-[#111] p-6 rounded-2xl border mb-12 transition-colors ${editingId ? 'border-[#ffc107] shadow-[0_0_15px_rgba(255,193,7,0.1)]' : 'border-white/10'}`}>
-          <div className="flex justify-between items-center">
-             <h3 className="text-lg font-bold text-white">
-                {editingId ? `Editing: ${product.name}` : "Add New Shoe"}
-             </h3>
+        {/* Form Panel */}
+        <div className="glass-panel p-6 md:p-8 rounded-[2rem] border border-white/10 shadow-2xl mb-12 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 to-blue-600"></div>
+          
+          <div className="flex justify-between items-center mb-6">
+             <h2 className="text-xl font-bold flex items-center gap-2">
+               {editingId ? <Edit2 className="text-cyan-400" size={20}/> : <Plus className="text-cyan-400" size={20}/>}
+               {editingId ? "Edit Product" : "Add New Item"}
+             </h2>
              {editingId && (
-               <button type="button" onClick={handleCancelEdit} className="text-xs text-red-400 hover:text-white flex items-center gap-1">
-                 <XCircle size={14} /> Cancel Edit
+               <button onClick={handleCancelEdit} className="text-xs font-bold text-red-400 hover:text-red-300 flex items-center gap-1 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
+                 <X size={12} /> Cancel Edit
                </button>
              )}
           </div>
 
-          <input type="text" name="name" value={product.name} onChange={handleChange} placeholder="Shoe Name" className="admin-input" required />
-          
-          <div className="grid grid-cols-2 gap-4">
-            <input type="number" name="price" value={product.price} onChange={handleChange} placeholder="Price (₹)" className="admin-input" required />
-            <input type="text" name="tag" value={product.tag} onChange={handleChange} placeholder="Tag (e.g. New)" className="admin-input" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <select name="category" value={product.category} onChange={handleChange} className="admin-input">
-              <option value="All">All Categories</option>
-              <option value="Running">Running</option>
-              <option value="Sneakers">Sneakers</option>
-              <option value="Formal">Formal</option>
-            </select>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             
-            <div className="relative group">
-              <input type="file" onChange={handleImageChange} accept="image/*" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-              <div className={`admin-input flex items-center justify-center gap-2 transition ${imageFile ? 'text-[#ffc107] border-[#ffc107]' : 'text-gray-400 group-hover:text-white'}`}>
-                <Upload size={18} /> 
-                <span className="truncate max-w-[100px] text-xs">
-                    {imageFile ? "New Photo Selected" : (editingId ? "Change Photo" : "Upload Photo")}
-                </span>
+            <div className="group">
+              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Name</label>
+              <input type="text" name="name" value={product.name} onChange={handleChange} placeholder="e.g. Nike Air Jordan" 
+                className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all" required />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Price (₹)</label>
+                <input type="number" name="price" value={product.price} onChange={handleChange} placeholder="4999" 
+                  className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all" required />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Tag</label>
+                <input type="text" name="tag" value={product.tag} onChange={handleChange} placeholder="New / Sold Out" 
+                  className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all" />
               </div>
             </div>
-          </div>
 
-          <textarea name="description" value={product.description} onChange={handleChange} placeholder="Product Details..." className="admin-input h-24" />
-
-          {status && <p className="text-center text-[#ffc107] text-xs animate-pulse">{status}</p>}
-
-          <button type="submit" disabled={loading} className={`text-black font-bold py-3 rounded-xl uppercase tracking-widest hover:bg-[#ffdb73] flex justify-center items-center gap-2 disabled:opacity-50 ${editingId ? 'bg-white' : 'bg-[#ffc107]'}`}>
-            {loading ? <><Loader className="animate-spin" size={18} /> Processing...</> : (editingId ? <><Save size={18} /> Update Product</> : <><Save size={18} /> Publish Product</>)}
-          </button>
-        </form>
-
-        <h3 className="text-xl font-display text-white mb-4">Inventory List</h3>
-        <div className="space-y-3">
-          {productList.map((item) => (
-            <div key={item.id} className="flex items-center justify-between bg-[#0a0a0a] p-3 rounded-xl border border-white/5 hover:border-white/20 transition">
-              <div className="flex items-center gap-3">
-                <img src={item.image} alt="" className="w-12 h-12 rounded-lg object-cover" />
-                <div>
-                  <h4 className="font-bold text-sm">{item.name}</h4>
-                  <p className="text-[#ffc107] text-xs">₹{item.price}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="relative">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Category</label>
+                <div className="relative">
+                  <select name="category" value={product.category} onChange={handleChange} 
+                    className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all appearance-none cursor-pointer">
+                    <option value="All">All Categories</option>
+                    <option value="Running">Running</option>
+                    <option value="Sneakers">Sneakers</option>
+                    <option value="Formal">Formal</option>
+                  </select>
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"><ChevronDown size={20} /></div>
                 </div>
               </div>
               
+              {/* Main Photo Input */}
+              <div>
+                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Main Photo</label>
+                 <div className={`relative w-full p-4 rounded-xl border border-dashed transition-all flex items-center justify-center gap-2 cursor-pointer group ${imageFile ? 'border-cyan-500 bg-cyan-500/10' : 'border-white/20 bg-black/40 hover:border-cyan-500/50'}`}>
+                    <input type="file" onChange={handleImageChange} accept="image/*" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                    <Upload size={18} className={imageFile ? "text-cyan-400" : "text-gray-500 group-hover:text-cyan-400"} />
+                    <span className={`text-sm font-medium truncate ${imageFile ? "text-cyan-400" : "text-gray-500 group-hover:text-white"}`}>
+                      {imageFile ? "Selected" : "Upload Main"}
+                    </span>
+                 </div>
+              </div>
+            </div>
+
+            {/* Extra Photos Input */}
+            <div>
+               <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Gallery Photos (Optional)</label>
+               <div className={`relative w-full p-4 rounded-xl border border-dashed border-white/20 bg-black/40 hover:border-cyan-500/50 transition-all flex items-center justify-center gap-2 cursor-pointer group`}>
+                  <input type="file" multiple onChange={handleExtraImagesChange} accept="image/*" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                  <Images size={18} className="text-gray-500 group-hover:text-cyan-400" />
+                  <span className="text-sm font-medium text-gray-500 group-hover:text-white">
+                    {extraFiles.length > 0 ? `${extraFiles.length} New Files Selected` : "Select Multiple Photos"}
+                  </span>
+               </div>
+               
+               {/* Show Existing Gallery Thumbnails */}
+               {product.gallery && product.gallery.length > 0 && (
+                 <div className="flex gap-2 mt-3 overflow-x-auto pb-2">
+                   {product.gallery.map((url, idx) => (
+                     <div key={idx} className="relative w-16 h-16 flex-shrink-0 group">
+                       <img src={url} className="w-full h-full object-cover rounded-lg border border-white/10" />
+                       <button type="button" onClick={() => removeGalleryImage(idx)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg transform scale-0 group-hover:scale-100 transition-all"><X size={10}/></button>
+                     </div>
+                   ))}
+                 </div>
+               )}
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Description</label>
+              <textarea name="description" value={product.description} onChange={handleChange} placeholder="Details..." 
+                className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all h-24 resize-none" />
+            </div>
+
+            {status && <div className="flex items-center justify-center gap-2 text-cyan-400 text-sm font-bold animate-pulse bg-cyan-500/10 py-2 rounded-lg border border-cyan-500/20"><Loader size={16} className="animate-spin"/> {status}</div>}
+
+            <button type="submit" disabled={loading} 
+              className={`w-full font-bold text-white py-4 rounded-xl text-lg tracking-widest uppercase shadow-lg transition-all flex items-center justify-center gap-2
+              ${editingId ? 'bg-gradient-to-r from-gray-700 to-gray-600' : 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:scale-[1.02]'}`}>
+              {loading ? "Processing..." : (editingId ? "Update Product" : "Publish Product")}
+            </button>
+          </form>
+        </div>
+
+        {/* Inventory List */}
+        <div className="grid gap-4 pb-20">
+          {productList.map((item) => (
+            <div key={item.id} className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5 hover:border-cyan-500/30 transition-all">
+              <div className="flex items-center gap-4">
+                <img src={item.image} className="w-14 h-14 rounded-xl object-cover" />
+                <div>
+                  <h4 className="font-bold text-white">{item.name}</h4>
+                  <p className="text-xs text-cyan-400">₹{item.price}</p>
+                </div>
+              </div>
               <div className="flex gap-2">
-                 {/* EDIT BUTTON */}
-                 <button onClick={() => handleEditClick(item)} className="p-2 text-blue-400 hover:bg-blue-500/10 rounded-lg" title="Edit">
-                    <Edit2 size={18} />
-                 </button>
-                 {/* DELETE BUTTON */}
-                 <button onClick={() => handleDelete(item.id)} className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg" title="Delete">
-                    <Trash2 size={18} />
-                 </button>
+                 <button onClick={() => handleEditClick(item)} className="p-2 bg-blue-500/10 text-blue-400 rounded-lg"><Edit2 size={16} /></button>
+                 <button onClick={() => handleDelete(item.id)} className="p-2 bg-red-500/10 text-red-400 rounded-lg"><Trash2 size={16} /></button>
               </div>
             </div>
           ))}
         </div>
 
       </div>
-      <style>{`
-        .admin-input { width: 100%; background: #000; border: 1px solid #333; padding: 12px; border-radius: 10px; color: white; outline: none; transition: 0.3s; font-size: 14px; }
-        .admin-input:focus { border-color: #ffc107; }
-      `}</style>
+      <style>{`.glass-panel { background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(20px); } select option { background: #000; color: white; padding: 10px; }`}</style>
     </div>
   );
 }
