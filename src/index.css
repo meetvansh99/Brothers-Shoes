@@ -21,7 +21,7 @@ body {
   );
   -webkit-background-clip: text;
   background-clip: text;
-  color: transparent;
+  color: transparent; 
   filter: drop-shadow(0 0 15px rgba(255, 193, 7, 0.2)); /* Subtle Glow */
 }
 
@@ -58,4 +58,5 @@ body {
   border-color: #ffc107;
   box-shadow: 0 10px 40px -10px rgba(255, 193, 7, 0.15);
   transform: translateY(-5px);
+  /* opacity: 50%; */
 }

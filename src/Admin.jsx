@@ -20,7 +20,9 @@ function Admin({ onBack }) {
     setProductList(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
   };
 
-  useEffect(() => { fetchProducts(); }, []);
+  useEffect(() => { 
+    (async () => { await fetchProducts(); })(); 
+  }, []);
 
   const handleChange = (e) => { setProduct({ ...product, [e.target.name]: e.target.value }); };
   const handleImageChange = (e) => { if (e.target.files[0]) setImageFile(e.target.files[0]); };
@@ -134,39 +136,39 @@ function Admin({ onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-cyan-500 selection:text-black relative overflow-x-hidden p-4 md:p-8">
+    <div className="min-h-screen bg-orange-50 text-gray-900 font-sans selection:bg-orange-500 selection:text-black relative overflow-x-hidden p-4 md:p-8">
       
       {/* Background Glows */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
-          <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[120px] opacity-40 animate-pulse"></div>
-          <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-cyan-500/10 rounded-full blur-[150px] opacity-30"></div>
+          <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-orange-300/20 rounded-full blur-[120px] opacity-30 animate-pulse"></div>
+          <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-orange-200/10 rounded-full blur-[150px] opacity-20"></div>
       </div>
 
       <div className="max-w-4xl mx-auto">
         
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <button onClick={onBack} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 px-4 py-2 rounded-full backdrop-blur-md border border-white/5 transition-all group">
-            <ArrowLeft size={18} className="text-gray-400 group-hover:text-cyan-400" />
-            <span className="text-sm font-bold text-gray-400 group-hover:text-white">Back to Shop</span>
+          <button onClick={onBack} className="flex items-center gap-2 bg-white hover:bg-gray-100 px-4 py-2 rounded-full backdrop-blur-md border border-gray-300 transition-all group">
+            <ArrowLeft size={18} className="text-gray-600 group-hover:text-orange-600" />
+            <span className="text-sm font-bold text-gray-600 group-hover:text-gray-900">Back to Shop</span>
           </button>
           <div className="text-right">
-            <h1 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-500">DASHBOARD</h1>
+            <h1 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-gray-900 to-gray-600">DASHBOARD</h1>
           </div>
         </div>
 
         {/* Form Panel */}
-        <div className="glass-panel p-6 md:p-8 rounded-[2rem] border border-white/10 shadow-2xl mb-12 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 to-blue-600"></div>
+        <div className="glass-panel p-6 md:p-8 rounded-[2rem] border border-gray-200 shadow-2xl mb-12 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 to-orange-600"></div>
           
           <div className="flex justify-between items-center mb-6">
              <h2 className="text-xl font-bold flex items-center gap-2">
-               {editingId ? <Edit2 className="text-cyan-400" size={20}/> : <Plus className="text-cyan-400" size={20}/>}
+               {editingId ? <Edit2 className="text-orange-400" size={20}/> : <Plus className="text-orange-400" size={20}/>}
                {editingId ? "Edit Product" : "Add New Item"}
              </h2>
              {editingId && (
                <button onClick={handleCancelEdit} className="text-xs font-bold text-red-400 hover:text-red-300 flex items-center gap-1 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-                 <X size={12} /> Cancel Edit
+                 <X size={16} /> Cancel Edit
                </button>
              )}
           </div>
@@ -176,19 +178,19 @@ function Admin({ onBack }) {
             <div className="group">
               <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Name</label>
               <input type="text" name="name" value={product.name} onChange={handleChange} placeholder="e.g. Nike Air Jordan" 
-                className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all" required />
+                className="w-full bg-gray-100/20 border border-black/30 text-black p-4 rounded-xl outline-none focus:border-orange-500 transition-all" required />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Price (₹)</label>
                 <input type="number" name="price" value={product.price} onChange={handleChange} placeholder="4999" 
-                  className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all" required />
+                  className="w-full bg-gray-100/20 border border-black/30 text-black p-4 rounded-xl outline-none focus:border-orange-500 transition-all" required />
               </div>
               <div>
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Tag</label>
                 <input type="text" name="tag" value={product.tag} onChange={handleChange} placeholder="New / Sold Out" 
-                  className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all" />
+                  className="w-full bg-gray-100/20 border border-black/30 text-black p-4 rounded-xl outline-none focus:border-orange-500 transition-all" />
               </div>
             </div>
 
@@ -197,7 +199,7 @@ function Admin({ onBack }) {
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Category</label>
                 <div className="relative">
                   <select name="category" value={product.category} onChange={handleChange} 
-                    className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all appearance-none cursor-pointer">
+                    className="w-full bg-gray-100/20 border border-black/30 text-gray-400 p-4 rounded-xl outline-none focus:border-orange-500 transition-all appearance-none cursor-pointer">
                     <option value="All">All Categories</option>
                     <option value="Running">Running</option>
                     <option value="Sneakers">Sneakers</option>
@@ -210,10 +212,11 @@ function Admin({ onBack }) {
               {/* Main Photo Input */}
               <div>
                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Main Photo</label>
-                 <div className={`relative w-full p-4 rounded-xl border border-dashed transition-all flex items-center justify-center gap-2 cursor-pointer group ${imageFile ? 'border-cyan-500 bg-cyan-500/10' : 'border-white/20 bg-black/40 hover:border-cyan-500/50'}`}>
+                 <div className={`relative w-full p-4 rounded-xl border border-dashed transition-all flex items-center justify-center gap-2 cursor-pointer group ${imageFile ? 
+                  'border-orange-500 bg-orange-500/10  text-black p-4 rounded-xl outline-none' : 'border-black/30 bg-gray-100/20 hover:border-orange-500/50'}`}>
                     <input type="file" onChange={handleImageChange} accept="image/*" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                    <Upload size={18} className={imageFile ? "text-cyan-400" : "text-gray-500 group-hover:text-cyan-400"} />
-                    <span className={`text-sm font-medium truncate ${imageFile ? "text-cyan-400" : "text-gray-500 group-hover:text-white"}`}>
+                    <Upload size={18} className={imageFile ? "text-orange-400" : "text-gray-400 group-hover:text-orange-400"} />
+                    <span className={`text-sm font-medium truncate ${imageFile ? "text-orange-400" : "text-gray-400 group-hover:text-orange-400"}`}>
                       {imageFile ? "Selected" : "Upload Main"}
                     </span>
                  </div>
@@ -223,10 +226,10 @@ function Admin({ onBack }) {
             {/* Extra Photos Input */}
             <div>
                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Gallery Photos (Optional)</label>
-               <div className={`relative w-full p-4 rounded-xl border border-dashed border-white/20 bg-black/40 hover:border-cyan-500/50 transition-all flex items-center justify-center gap-2 cursor-pointer group`}>
+               <div className={`relative w-full p-4 rounded-xl border border-dashed border-gray-500 bg-gray-100/10 hover:border-orange-500/50 transition-all flex items-center justify-center gap-2 cursor-pointer group`}>
                   <input type="file" multiple onChange={handleExtraImagesChange} accept="image/*" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                  <Images size={18} className="text-gray-500 group-hover:text-cyan-400" />
-                  <span className="text-sm font-medium text-gray-500 group-hover:text-white">
+                  <Images size={18} className="text-gray-400 group-hover:text-orange-400" />
+                  <span className="text-sm font-medium text-gray-400 group-hover:text-orange-400">
                     {extraFiles.length > 0 ? `${extraFiles.length} New Files Selected` : "Select Multiple Photos"}
                   </span>
                </div>
@@ -237,7 +240,7 @@ function Admin({ onBack }) {
                    {product.gallery.map((url, idx) => (
                      <div key={idx} className="relative w-16 h-16 flex-shrink-0 group">
                        <img src={url} className="w-full h-full object-cover rounded-lg border border-white/10" />
-                       <button type="button" onClick={() => removeGalleryImage(idx)} className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg transform scale-0 group-hover:scale-100 transition-all"><X size={10}/></button>
+                       <button type="button" onClick={() => removeGalleryImage(idx)} className="absolute -top-2 -right-2 bg-red-500 text-black rounded-full p-1 shadow-lg transform scale-0 group-hover:scale-100 transition-all"><X size={10}/></button>
                      </div>
                    ))}
                  </div>
@@ -247,14 +250,14 @@ function Admin({ onBack }) {
             <div>
               <label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 block ml-2">Description</label>
               <textarea name="description" value={product.description} onChange={handleChange} placeholder="Details..." 
-                className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl outline-none focus:border-cyan-500 transition-all h-24 resize-none" />
+                className="w-full bg-gray-100/20 border border-black/10 text-black p-4 rounded-xl outline-none focus:border-orange-500 transition-all h-24 resize-none" />
             </div>
 
-            {status && <div className="flex items-center justify-center gap-2 text-cyan-400 text-sm font-bold animate-pulse bg-cyan-500/10 py-2 rounded-lg border border-cyan-500/20"><Loader size={16} className="animate-spin"/> {status}</div>}
+            {status && <div className="flex items-center justify-center gap-2 text-orange-400 text-sm font-bold animate-pulse bg-orange-500/10 py-2 rounded-lg border border-orange-500/20"><Loader size={16} className="animate-spin"/> {status}</div>}
 
             <button type="submit" disabled={loading} 
               className={`w-full font-bold text-white py-4 rounded-xl text-lg tracking-widest uppercase shadow-lg transition-all flex items-center justify-center gap-2
-              ${editingId ? 'bg-gradient-to-r from-gray-700 to-gray-600' : 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:scale-[1.02]'}`}>
+              ${editingId ? 'bg-gradient-to-r from-gray-700 to-gray-600' : 'bg-gradient-to-r from-orange-600 to-orange-400 hover:scale-[1.02]'}`}>
               {loading ? "Processing..." : (editingId ? "Update Product" : "Publish Product")}
             </button>
           </form>
@@ -263,16 +266,16 @@ function Admin({ onBack }) {
         {/* Inventory List */}
         <div className="grid gap-4 pb-20">
           {productList.map((item) => (
-            <div key={item.id} className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5 hover:border-cyan-500/30 transition-all">
+            <div key={item.id} className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-gray-300 hover:border-orange-500 transition-all">
               <div className="flex items-center gap-4">
                 <img src={item.image} className="w-14 h-14 rounded-xl object-cover" />
                 <div>
-                  <h4 className="font-bold text-white">{item.name}</h4>
-                  <p className="text-xs text-cyan-400">₹{item.price}</p>
+                  <h4 className="font-bold text-gray-600">{item.name}</h4>
+                  <p className="text-xs text-orange-400">₹{item.price}</p>
                 </div>
               </div>
               <div className="flex gap-2">
-                 <button onClick={() => handleEditClick(item)} className="p-2 bg-blue-500/10 text-blue-400 rounded-lg"><Edit2 size={16} /></button>
+                 <button onClick={() => handleEditClick(item)} className="p-2 bg-orange-500/10 text-orange-400 rounded-lg"><Edit2 size={16} /></button>
                  <button onClick={() => handleDelete(item.id)} className="p-2 bg-red-500/10 text-red-400 rounded-lg"><Trash2 size={16} /></button>
               </div>
             </div>
@@ -280,7 +283,7 @@ function Admin({ onBack }) {
         </div>
 
       </div>
-      <style>{`.glass-panel { background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(20px); } select option { background: #000; color: white; padding: 10px; }`}</style>
+      <style>{`.glass-panel { background: rgba(0, 0, 0, 0); backdrop-filter: blur(20px); } select option { background: #000; color: white; padding: 10px; }`}</style>
     </div>
   );
 }
